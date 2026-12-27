@@ -1,19 +1,32 @@
 const TYPE = 'custom:smart-tile-card';
-const DEFAULTS = {type:TYPE, tile_type:'room', name:'Schlafzimmer', image:'', entity:'', show_temperature:true, navigation_path:'/dashboard-schlafzimmer', radius:12, name_size:18, temperature_size:15, gradient:true, name_x:50, name_y:88, temperature_x:92, temperature_y:16, grid_options:{columns:6,rows:2}};
+const DEFAULTS = {type:TYPE, tile_type:'room', name:'Raumname', image:'', entity:'', show_temperature:false, navigation_path:'', radius:12, name_size:18, temperature_size:15, gradient:true, name_x:50, name_y:88, temperature_x:92, temperature_y:16, image_x:50, image_y:50, name_color:'#ffffff', temperature_color:'#ffffff', temperature_opacity:65, tile_action:'navigate', temperature_action:'more-info', show_status:true, grid_options:{columns:6,rows:2}};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
 const normalize=c=>({...DEFAULTS,...c,grid_options:{...DEFAULTS.grid_options,...(c.grid_options||{})}});
 const css=`:host{display:block;height:100%;min-height:0}ha-card{display:block;position:relative;height:100%;min-height:110px;overflow:hidden;cursor:pointer;box-sizing:border-box;background-color:#353535}.photo{position:absolute;inset:0;background-size:cover;background-position:center}.shade{position:absolute;inset:0;pointer-events:none}.label{position:absolute;transform:translate(-50%,-50%);color:white;white-space:nowrap;line-height:1.2;text-shadow:1px 1px 4px #000;z-index:2}.name{font-weight:700;pointer-events:none}.temperature{background:rgba(0,0,0,.65);border-radius:8px;padding:4px 7px;font-weight:600;cursor:pointer;box-shadow:0 2px 5px #0003}.temperature:focus-visible,ha-card:focus-visible{outline:2px solid #4aa8ff;outline-offset:-2px}.placeholder{position:absolute;inset:0;display:grid;place-items:center;color:white;background:#536473}`;
 function make(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function runTileAction(host,c,action,entity){
+ if(action==='none'||(action==='navigate'&&!c.navigation_path)||(action==='toggle'&&!entity))return;
+ const tap_action=action==='navigate'?{action:'navigate',navigation_path:c.navigation_path}:{action};
+ const event=new Event('hass-action',{bubbles:true,composed:true});
+ event.detail={config:{entity:entity||c.entity,tap_action},action:'tap'};
+ host.dispatchEvent(event);
+}
 function renderTile(host, config, hass, editing=false){
  const c=normalize(config);host.replaceChildren();const style=make('style');style.textContent=css;host.append(style);
  const card=make('ha-card');card.style.borderRadius=`${clamp(c.radius,0,60)}px`;card.tabIndex=editing?-1:0;card.setAttribute('aria-label',c.name+' oeffnen');
- const photo=make('div','photo');if(c.image)photo.style.backgroundImage=`url(${JSON.stringify(c.image)})`;else photo.append(make('div','placeholder','Bild auswaehlen'));card.append(photo);
+ const photo=make('div','photo');photo.style.backgroundPosition=`${clamp(c.image_x,0,100)}% ${clamp(c.image_y,0,100)}%`;if(c.image)photo.style.backgroundImage=`url(${JSON.stringify(c.image)})`;else photo.append(make('div','placeholder','Kein Bild ausgewählt'));card.append(photo);
  if(c.gradient){const shade=make('div','shade');shade.style.background='linear-gradient(to bottom,rgba(0,0,0,.10),transparent 40%,rgba(0,0,0,.5))';card.append(shade);}
- const name=make('div','label name',c.name);name.style.cssText+=`left:${clamp(c.name_x,0,100)}%;top:${clamp(c.name_y,0,100)}%;font-size:${clamp(c.name_size,8,60)}px`;card.append(name);
- if(c.show_temperature){const state=hass?.states?.[c.entity];let value='–';if(state && !['unknown','unavailable',''].includes(state.state)){value=typeof hass.formatEntityState==='function'?hass.formatEntityState(state):`${state.state}${state.attributes?.unit_of_measurement?' '+state.attributes.unit_of_measurement:''}`;}
- const temp=make('div','label temperature',value);temp.style.cssText+=`left:${clamp(c.temperature_x,0,100)}%;top:${clamp(c.temperature_y,0,100)}%;font-size:${clamp(c.temperature_size,8,60)}px`;
- if(!editing){temp.tabIndex=0;temp.setAttribute('role','button');temp.setAttribute('aria-label','Temperaturdetails');const details=e=>{e.stopPropagation();e.preventDefault();if(c.entity)host.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:c.entity},bubbles:true,composed:true}));};temp.addEventListener('click',details);temp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ' )details(e);});}card.append(temp);}
- if(!editing){const nav=()=>{if(!c.navigation_path)return;history.pushState(null,'',c.navigation_path);window.dispatchEvent(new Event('location-changed'));};card.addEventListener('click',nav);card.addEventListener('keydown',e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();nav();}});}
+ const name=make('div','label name',c.name);name.style.cssText+=`left:${clamp(c.name_x,0,100)}%;top:${clamp(c.name_y,0,100)}%;font-size:${clamp(c.name_size,8,60)}px;color:${/^#[0-9a-fA-F]{6}$/.test(c.name_color)?c.name_color:"#ffffff"}`;card.append(name);
+ if(c.show_temperature&&c.tile_type==='room'){const state=hass?.states?.[c.entity];let value='–';if(state && !['unknown','unavailable',''].includes(state.state)){value=typeof hass.formatEntityState==='function'?hass.formatEntityState(state):`${state.state}${state.attributes?.unit_of_measurement?' '+state.attributes.unit_of_measurement:''}`;}
+ const temp=make('div','label temperature',value);temp.style.cssText+=`left:${clamp(c.temperature_x,0,100)}%;top:${clamp(c.temperature_y,0,100)}%;font-size:${clamp(c.temperature_size,8,60)}px;color:${/^#[0-9a-fA-F]{6}$/.test(c.temperature_color)?c.temperature_color:"#ffffff"};background:rgba(0,0,0,${clamp(c.temperature_opacity,0,100)/100})`;
+ if(!editing){temp.tabIndex=0;temp.setAttribute('role','button');temp.setAttribute('aria-label','Temperaturdetails');const details=e=>{e.stopPropagation();e.preventDefault();runTileAction(host,c,c.temperature_action||'more-info',c.entity);};temp.addEventListener('click',details);temp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ' )details(e);});}card.append(temp);}
+ if(c.tile_type!=='room'&&c.show_status){
+  const state=hass?.states?.[c.entity];const status=state?(typeof hass?.formatEntityState==='function'?hass.formatEntityState(state):state.state):'–';
+  const badge=make('div','label temperature',status);badge.style.cssText+=`left:${clamp(c.temperature_x,0,100)}%;top:${clamp(c.temperature_y,0,100)}%;font-size:${clamp(c.temperature_size,8,60)}px`;
+  if(!editing){badge.tabIndex=0;badge.setAttribute('role','button');badge.addEventListener('click',e=>{e.stopPropagation();runTileAction(host,c,'more-info',c.entity);});badge.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();runTileAction(host,c,'more-info',c.entity);}});}
+  card.append(badge);
+ }
+ if(!editing){const nav=()=>runTileAction(host,c,c.tile_action||'navigate',c.entity);card.addEventListener('click',nav);card.addEventListener('keydown',e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();nav();}});}
  host.append(card);return card;
 }
 class SmartTileCard extends HTMLElement{
@@ -33,19 +46,64 @@ class SmartTileEditor extends HTMLElement{
  set hass(h){this._hass=h;this.draw();}
  connectedCallback(){this.draw();}
  update(patch){this._config=normalize({...this._config,...patch});this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this._config},bubbles:true,composed:true}));this.draw();}
- draw(){if(!this.isConnected)return;const root=this.shadowRoot;root.replaceChildren();const style=make('style');style.textContent=`:host{display:block;color:var(--primary-text-color,#eee);font-family:inherit}.panel{display:grid;gap:12px}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{display:grid;gap:4px;font-size:13px}.field input,.field select{width:100%;box-sizing:border-box;min-height:36px;border:1px solid var(--divider-color,#777);border-radius:7px;background:var(--card-background-color,#292929);color:var(--primary-text-color,#eee);padding:6px}h3{font-size:15px;margin:10px 0 0}.preview{position:relative;height:145px;border-radius:12px;overflow:hidden;border:1px solid #777;touch-action:none}.preview ha-card{min-height:145px}.preview .label{cursor:grab;pointer-events:auto}.preview .label.selected{outline:1px dashed #4db4ff;outline-offset:3px}.hint{font-size:12px;opacity:.8}.check{display:flex;gap:8px;align-items:center}`;root.append(style);
- const panel=make('div','panel');root.append(panel);const title=make('h3',null,'Smart Tile Designer · Raumkachel');panel.append(title);
+ draw(){if(!this.isConnected)return;const root=this.shadowRoot;root.replaceChildren();const style=make('style');style.textContent=`:host{display:block;color:var(--primary-text-color,#eee);font-family:inherit}.panel{display:grid;gap:12px}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{display:grid;gap:4px;font-size:13px}.field input,.field select{width:100%;box-sizing:border-box;min-height:36px;border:1px solid var(--divider-color,#777);border-radius:7px;background:var(--card-background-color,#292929);color:var(--primary-text-color,#eee);padding:6px}h3{font-size:15px;margin:10px 0 0}.preview{position:relative;height:145px;border-radius:12px;overflow:hidden;border:1px solid #777;touch-action:none}.preview ha-card{min-height:145px}.preview .label{cursor:grab;pointer-events:auto}.preview .label.selected{outline:1px dashed #4db4ff;outline-offset:3px}.hint{font-size:12px;opacity:.8}.check{display:flex;gap:8px;align-items:center}button{border:1px solid var(--divider-color,#777);background:var(--card-background-color,#292929);color:inherit;border-radius:7px;padding:8px;cursor:pointer}`;root.append(style);
+ const panel=make('div','panel');root.append(panel);const title=make('h3',null,'Smart Tile Designer · Kachel bearbeiten');panel.append(title);
  const preview=make('div','preview');panel.append(preview);renderTile(preview,this._config,this._hass,true);
  for(const [cls,keyx,keyy] of [['name','name_x','name_y'],['temperature','temperature_x','temperature_y']]){const el=preview.querySelector('.'+cls);if(!el)continue;el.classList.toggle('selected',this._selected===cls);el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();this._selected=cls;const rect=preview.getBoundingClientRect();const move=ev=>{const x=clamp((ev.clientX-rect.left)/rect.width*100,0,100);const y=clamp((ev.clientY-rect.top)/rect.height*100,0,100);el.style.left=x+'%';el.style.top=y+'%';this._draft={[keyx]:Math.round(x*10)/10,[keyy]:Math.round(y*10)/10};};move(e);el.setPointerCapture(e.pointerId);const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);this.update(this._draft||{});};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up,{once:true});});}
- const field=(label,key,type='text',options)=>{const wrap=make('label','field');wrap.append(make('span',null,label));const input=make(options?'select':'input');if(options){for(const [value,text] of options){const opt=make('option',null,text);opt.value=value;input.append(opt);}}else input.type=type;input.value=this._config[key]??'';input.addEventListener('change',()=>this.update({[key]:type==='number'?Number(input.value):input.value}));wrap.append(input);return wrap;};
- panel.append(field('Kacheltyp (weitere folgen)','tile_type','text',[['room','Raum']]));panel.append(field('Raumname','name'));panel.append(field('Bild-URL (Home Assistant Medien)','image'));panel.append(field('Temperatursensor (Entity-ID)','entity'));panel.append(field('Navigationspfad','navigation_path'));
- const check=make('label','check');const cb=make('input');cb.type='checkbox';cb.checked=!!this._config.show_temperature;cb.addEventListener('change',()=>this.update({show_temperature:cb.checked}));check.append(cb,make('span',null,'Temperatur anzeigen'));panel.append(check);
+ const field=(label,key,type='text',options)=>{const wrap=make('label','field');wrap.append(make('span',null,label));const input=make(options?'select':'input');if(options){for(const [value,text] of options){const opt=make('option',null,text);opt.value=value;input.append(opt);}}else input.type=type;input.value=this._config[key]??'';input.addEventListener('change',()=>this.update(key==='tile_type'?{tile_type:input.value,entity:'',tile_action:input.value==='room'?'navigate':'toggle'}:{[key]:type==='number'?Number(input.value):input.value}));wrap.append(input);return wrap;};
+ panel.append(field('Kacheltyp (weitere folgen)','tile_type','text',[['room','Raum'],['light','Lampe'],['device','Gerät']]));panel.append(field('Kachelname','name'));panel.append(field('Bild-URL (Home Assistant Medien)','image'));
+ const imageTools=make('div','row');
+ const removeImage=make('button',null,'Bild entfernen');removeImage.type='button';removeImage.addEventListener('click',()=>this.update({image:''}));imageTools.append(removeImage);
+ const imageHelp=make('span','hint','Bilder zunächst in Home Assistant unter Medien hochladen; anschließend die Bild-URL hier einfügen.');panel.append(imageTools,imageHelp);
+ const sensorLabel=make('label','field');sensorLabel.append(make('span',null,this._config.tile_type==='room'?'Temperatursensor auswählen':'Gerät oder Entität auswählen'));
+ const sensorSelect=make('select');const empty=make('option',null,'Kein Sensor ausgewählt');empty.value='';sensorSelect.append(empty);
+ const ids=Object.keys(this._hass?.states||{}).filter(id=>this._config.tile_type==='room'?id.startsWith('sensor.'):this._config.tile_type==='light'?id.startsWith('light.'):!id.startsWith('sensor.')).sort((a,b)=>a.localeCompare(b,'de'));
+ if(this._config.entity&&!ids.includes(this._config.entity)){const missing=make('option',null,this._config.entity+' (derzeit nicht gefunden)');missing.value=this._config.entity;sensorSelect.append(missing);}
+ for(const id of ids){const state=this._hass.states[id];const label=state.attributes?.friendly_name||id;const opt=make('option',null,label+' ('+id+')');opt.value=id;sensorSelect.append(opt);}
+ sensorSelect.value=this._config.entity||'';sensorSelect.addEventListener('change',()=>this.update({entity:sensorSelect.value}));sensorLabel.append(sensorSelect);panel.append(sensorLabel);
+ const uploadRow=make('div','field');uploadRow.append(make('span',null,'Bild vom Gerät hochladen'));
+ const upload=make('input');upload.type='file';upload.accept='image/png,image/jpeg,image/webp';
+ const uploadInfo=make('span','hint','Upload in Home Assistant; maximal 10 MB. Funktion benötigt Bild-Upload-Integration.');
+ upload.addEventListener('change',async()=>{
+  const file=upload.files?.[0];if(!file)return;
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>10*1024*1024){uploadInfo.textContent='Bitte PNG, JPEG oder WebP bis 10 MB auswählen.';return;}
+  const token=this._hass?.auth?.accessToken;if(!token){uploadInfo.textContent='Keine Home-Assistant-Anmeldung für Upload verfügbar.';return;}
+  upload.disabled=true;uploadInfo.textContent='Bild wird hochgeladen ...';
+  try{
+   const body=new FormData();body.append('file',file,file.name);
+   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),30000);let response;try{response=await fetch('/api/image/upload',{method:'POST',headers:{Authorization:'Bearer '+token},body,signal:controller.signal});}finally{clearTimeout(timeout);}
+   if(!response.ok)throw Error('HTTP '+response.status);
+   const result=await response.json();const id=result.id||result.image_id;
+   if(!id||!/^[a-zA-Z0-9_-]+$/.test(id))throw Error('Bild-ID fehlt in Serverantwort');
+   this.update({image:'/api/image/serve/'+id+'/original'});
+  }catch(error){upload.disabled=false;uploadInfo.textContent='Upload fehlgeschlagen: '+error.message;}
+ });uploadRow.append(upload,uploadInfo);panel.append(uploadRow);
+ panel.append(make('h3',null,'Bildposition'));
+ const imgrow=make('div','row');imgrow.append(field('Bildausschnitt X (%)','image_x','number'),field('Bildausschnitt Y (%)','image_y','number'));panel.append(imgrow);
+ const colors=make('div','row');colors.append(field('Namensfarbe','name_color','color'),field('Temperaturfarbe','temperature_color','color'));panel.append(make('h3',null,'Textfarben'),colors);
+ const opacity=make('label','field');opacity.append(make('span',null,'Temperatur-Hintergrund: '+clamp(this._config.temperature_opacity,0,100)+' %'));const range=make('input');range.type='range';range.min='0';range.max='100';range.step='5';range.value=this._config.temperature_opacity;range.addEventListener('change',()=>this.update({temperature_opacity:Number(range.value)}));opacity.append(range);panel.append(opacity);
+ panel.append(make('h3',null,'Tippaktionen'));
+ panel.append(field('Gesamte Kachel','tile_action','text', [['navigate','Navigieren'],['more-info','Sensordetails'],['toggle','Entität schalten'],['none','Keine Aktion']]));
+ panel.append(field('Temperaturanzeige','temperature_action','text', [['more-info','Sensordetails'],['navigate','Navigieren'],['none','Keine Aktion']]));
+ panel.append(field('Navigationspfad','navigation_path'));
+ const check=make('label','check');const cb=make('input');cb.type='checkbox';cb.checked=this._config.tile_type==='room'?!!this._config.show_temperature:!!this._config.show_status;cb.addEventListener('change',()=>this.update(this._config.tile_type==='room'?{show_temperature:cb.checked}:{show_status:cb.checked}));check.append(cb,make('span',null,this._config.tile_type==='room'?'Temperatur anzeigen':'Status anzeigen'));panel.append(check);
  const grad=make('label','check');const gc=make('input');gc.type='checkbox';gc.checked=!!this._config.gradient;gc.addEventListener('change',()=>this.update({gradient:gc.checked}));grad.append(gc,make('span',null,'Bild unten abdunkeln'));panel.append(grad);
- panel.append(make('h3',null,'Raumname · Position und Stil'));const nrow=make('div','row');for(const [l,k] of [['X (%)','name_x'],['Y (%)','name_y'],['Schrift (px)','name_size'],['Ecken (px)','radius']])nrow.append(field(l,k,'number'));panel.append(nrow);
+ panel.append(make('h3',null,'Kachelname · Position und Stil'));const nrow=make('div','row');for(const [l,k] of [['X (%)','name_x'],['Y (%)','name_y'],['Schrift (px)','name_size'],['Ecken (px)','radius']])nrow.append(field(l,k,'number'));panel.append(nrow);
+ panel.append(make('h3',null,'Design übertragen'));
+ const designRow=make('div','row');
+ const keys=['radius','name_size','temperature_size','gradient','name_x','name_y','temperature_x','temperature_y','image_x','image_y','name_color','temperature_color','temperature_opacity'];
+ const copy=make('button',null,'Design merken');copy.type='button';copy.addEventListener('click',()=>{try{localStorage.setItem('smart-tile-design-v1',JSON.stringify(Object.fromEntries(keys.map(k=>[k,this._config[k]]))));copy.textContent='Design gemerkt';}catch(e){copy.textContent='Speichern nicht möglich';}});
+ const paste=make('button',null,'Design übernehmen');paste.type='button';paste.addEventListener('click',()=>{try{const saved=JSON.parse(localStorage.getItem('smart-tile-design-v1')||'null');if(saved&&typeof saved==='object')this.update(Object.fromEntries(keys.filter(k=>Object.hasOwn(saved,k)).map(k=>[k,saved[k]])));else paste.textContent='Kein Design gespeichert';}catch(e){paste.textContent='Design nicht lesbar';}});
+ designRow.append(copy,paste);panel.append(designRow,make('span','hint','Designübertragung nur in diesem Browser. Keine zentrale, geräteübergreifende Vorlage.'));
+ panel.append(make('h3',null,'Schnellausrichtung'));
+ const align=make('div','row');
+ for(const [label,x,y] of [['Name links unten',15,88],['Name mittig unten',50,88],['Temperatur rechts oben',92,16],['Temperatur links oben',15,16]]){
+ const button=make('button',null,label);button.type='button';button.addEventListener('click',()=>this.update(label.startsWith('Name')?{name_x:x,name_y:y}:{temperature_x:x,temperature_y:y}));align.append(button);
+ }panel.append(align);
  panel.append(make('h3',null,'Temperatur · Position und Stil'));const trow=make('div','row');for(const [l,k] of [['X (%)','temperature_x'],['Y (%)','temperature_y'],['Schrift (px)','temperature_size']])trow.append(field(l,k,'number'));panel.append(trow);
  panel.append(make('p','hint','Tipp: Namen oder Temperatur in der Vorschau ziehen. X/Y erlauben die Feineinstellung. Das Dashboard speichert die Karte automatisch.'));
  }
 }
 if(!customElements.get('smart-tile-card'))customElements.define('smart-tile-card',SmartTileCard);
 if(!customElements.get('smart-tile-card-editor'))customElements.define('smart-tile-card-editor',SmartTileEditor);
-window.customCards=window.customCards||[];if(!window.customCards.some(x=>x.type==='smart-tile-card'))window.customCards.push({type:'smart-tile-card',name:'Smart Tile Card (Test)',description:'Raumfoto mit Name, Temperatur und visueller Positionierung',preview:true});
+window.customCards=window.customCards||[];if(!window.customCards.some(x=>x.type==='smart-tile-card'))window.customCards.push({type:'smart-tile-card',name:'Smart Tile Designer',description:'Kachel mit Bild, Name und optionaler Temperatur',preview:true});
