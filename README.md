@@ -44,7 +44,10 @@ The repository is not yet part of the default Marketplace catalog. Until accepte
 
 ## Screenshots
 
-Screenshots of the card picker and editor will be added after the public release is tested. No screenshots are included in this package.
+### Visual Editor
+
+![Smart Tile Designer Visual Editor](smart-tile-editor.png)
+
 
 ## Feedback
 
