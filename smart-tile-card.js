@@ -1,4 +1,4 @@
-/* Smart Tile Designer 0.16.2 - visual editor prototype, no external dependencies */
+/* Smart Tile Designer 0.17.0 - visual editor prototype, no external dependencies */
 const ST_EN={
 'Allgemein':'General','Hintergrund':'Background','Aktionen':'Actions','Kachelgestaltung':'Tile appearance',
 'Bezeichnung':'Label','Hauptentität':'Main entity','Freitext':'Free text',
@@ -83,9 +83,22 @@ if(!editing&&c.entity&&hass?.states?.[c.entity]&&c.tile_type!=='room'&&c.enable_
 class SmartTileCard extends HTMLElement{constructor(){super();this.attachShadow({mode:'open'});}static getStubConfig(){return {...ST_DEFAULT,preview_grid:true};}static getConfigElement(){return document.createElement('smart-tile-card-editor');}setConfig(c){if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Ungültige Kachelkonfiguration');this._config=stConfig(c);if(this._valueFrame){cancelAnimationFrame(this._valueFrame);this._valueFrame=0;}this.render();}set hass(h){this._hass=h;if(!this._config)return;if(!this.shadowRoot.querySelector('ha-card')){this.render();return;}if(this._valueFrame)return;this._valueFrame=requestAnimationFrame(()=>{this._valueFrame=0;if(this.isConnected)this.updateValues();});}disconnectedCallback(){if(this._valueFrame){cancelAnimationFrame(this._valueFrame);this._valueFrame=0;}}updateValues(){const c=stConfig(this._config);const value=id=>{const state=this._hass?.states?.[id];return state&&!['unknown','unavailable',''].includes(state.state)?(this._hass?.formatEntityState?.(state)||state.state):'–';};const main=this.shadowRoot.querySelector('.st-badge');if(main&&main.textContent!==value(c.entity))main.textContent=value(c.entity);const extra=this.shadowRoot.querySelector('.st-extra-sensor');if(extra&&extra.textContent!==value(c.extra_entity))extra.textContent=value(c.extra_entity);const extra2=this.shadowRoot.querySelector('.st-extra-sensor-2');if(extra2&&extra2.textContent!==value(c.extra_entity_2))extra2.textContent=value(c.extra_entity_2);}connectedCallback(){this.render();}render(){if(this._config)stRender(this.shadowRoot,this._config,this._hass);}getCardSize(){return 2;}getGridOptions(){return {columns:6,rows:2,min_columns:3,min_rows:1};}}
 class SmartTileEditor extends HTMLElement{
  constructor(){super();this.attachShadow({mode:'open'});this._config={...ST_DEFAULT};this._undo=[];this._redo=[];this._openSection='';this._openSections=new Set(['Allgemein']);this._rendered=false;}
- setConfig(c){const clean={...c};delete clean.preview_grid;const normalized=stConfig(clean);const same=JSON.stringify(normalized)===JSON.stringify(this._config);this._config=normalized;if(!same&&this.isConnected){if(!this._rendered)this.draw();else this.refreshPreview();}}
+ setConfig(c){const clean={...c};delete clean.preview_grid;const normalized=stConfig(clean);const same=JSON.stringify(normalized)===JSON.stringify(this._config);this._config=normalized;if(!same&&this.isConnected){if(!this._rendered)this.draw();else if(this._busy()){this.refreshPreview();this._pendingExternalRedraw=true;this._scheduleExternalRedraw();}else this.redrawPreservingScroll();}}
  set hass(h){const oldLang=this._hass?.language;this._hass=h;if(!this._rendered||oldLang&&oldLang!==h?.language){this.draw();return;}for(const picker of this.shadowRoot.querySelectorAll('ha-selector'))picker.hass=h;this.refreshValues();}
- connectedCallback(){if(!this._rendered)this.draw();}
+ connectedCallback(){if(!this._rendered)this.draw();}disconnectedCallback(){if(this._externalFocusHandler){this.shadowRoot.removeEventListener('focusout',this._externalFocusHandler);this._externalFocusHandler=null;}this._pendingExternalRedraw=false;}
+ _scheduleExternalRedraw(){
+  if(this._externalFocusHandler)return;
+  this._externalFocusHandler=()=>{
+   queueMicrotask(()=>{
+    if(this._busy()||!this._pendingExternalRedraw)return;
+    this._pendingExternalRedraw=false;
+    this.shadowRoot.removeEventListener('focusout',this._externalFocusHandler);
+    this._externalFocusHandler=null;
+    if(this.isConnected)this.redrawPreservingScroll();
+   });
+  };
+  this.shadowRoot.addEventListener('focusout',this._externalFocusHandler);
+ }
  _busy(){const active=this.shadowRoot.activeElement;return !!(active&&(active.matches('input,select,ha-selector,ha-entity-picker')||active.closest('ha-selector')));}
  commit(patch){if(!patch||!Object.keys(patch).some(k=>this._config[k]!==patch[k]))return;this._undo.push(structuredClone(this._config));if(this._undo.length>40)this._undo.shift();this._redo=[];this._config=stConfig({...this._config,...patch});const structural=['image_source','tile_action','temperature_action','extra_action','show_main','extra_entity','extra_entity_2','extra2_action','snap_enabled','template_id'];const rebuild=Object.keys(patch).some(k=>structural.includes(k));this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this._config},bubbles:true,composed:true}));if(rebuild)this.redrawPreservingScroll(Object.keys(patch));else this.refreshPreview();}
  redrawPreservingScroll(changed=[]){
@@ -172,4 +185,4 @@ class SmartTileEditor extends HTMLElement{
 }
 if(!customElements.get('smart-tile-card'))customElements.define('smart-tile-card',SmartTileCard);
 if(!customElements.get('smart-tile-card-editor'))customElements.define('smart-tile-card-editor',SmartTileEditor);
-window.customCards=window.customCards||[];if(!window.customCards.some(x=>x.type==='smart-tile-card'))window.customCards.push({type:'smart-tile-card',name:'Smart Tile Designer 0.16.2 (Test)',description:'Visueller Kacheleditor',preview:true});
+window.customCards=window.customCards||[];if(!window.customCards.some(x=>x.type==='smart-tile-card'))window.customCards.push({type:'smart-tile-card',name:'Smart Tile Designer 0.17.0 (Test)',description:'Visueller Kacheleditor',preview:true});
