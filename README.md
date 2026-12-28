@@ -1,30 +1,55 @@
-# Smart Tile Designer 1.0.0
+# Smart Tile Designer
 
-Visueller Karteneditor fuer Home Assistant mit individuell gestaltbaren Kacheln.
+**Version 1.0.0** | Custom dashboard card for Home Assistant
 
-## Funktionen
-- Hintergrundbilder aus Home Assistant Medien, Bild-URL oder Entitaetsbild
-- Frei positionierbarer Name, Freitext, Hauptentitaet und zwei zusaetzliche Entitaeten
-- Schriftart, Schriftgroesse, Schriftstaerke, Farben, Schatten und Hintergrundradius je Element
-- Drag & Drop mit optionalem Magnetraster (Standard: 10 %)
-- Tippaktionen und Dashboard-Navigation mit Suche und manueller Pfadeingabe
-- Designvorlagen lokal im Browser, Rueckgaengig/Wiederholen
-- Deutsche Oberflaeche und englische Uebersetzungen
+Create personalized dashboard tiles using a visual editor, without writing YAML for each tile.
+
+## Features
+
+- Visual drag-and-drop placement of labels and entity values
+- Optional 10% snap grid with center guides
+- Background image from Home Assistant media, entity picture or URL
+- Editable tile name, free text, main entity and two additional entities
+- Individual font family, size, weight, color, shadow and background styling
+- Tile navigation, entity actions and dashboard/view search
+- Local design templates, undo and redo
+- German interface with English translations (some text may still be untranslated)
 
 ## Installation
-1. Repository-Dateien auf GitHub hochladen: `smart-tile-card.js`, `hacs.json`, `README.md` und `CHANGELOG.md`.
-2. Das Repository in HACS als Dashboard-Erweiterung einbinden bzw. vorhandene Installation aktualisieren.
-3. Browser-Cache aktualisieren und eine Kachel im Dashboard hinzufuegen.
 
-## Hinweise
-- Neue Kacheln erhalten standardmaessig den Namen `Name`.
-- Bereits gespeicherte Kacheln behalten ihre Konfiguration.
-- Designvorlagen werden im Browser (localStorage) gespeichert und nicht automatisch synchronisiert.
-- Einzelne englische Texte koennen noch unvollstaendig sein.
-- Ein vollstaendiger Funktionstest in Home Assistant steht noch aus.
+[Open Smart Tile Designer in Home Assistant](https://my.home-assistant.io/redirect/hacs_repository/?owner=hjs1702&repository=Smart-Tile-Designer&category=plugin)
 
-## GitHub-Dateien
-- `smart-tile-card.js`: Hauptdatei, erforderlich.
-- `hacs.json`: HACS-Metadaten, erforderlich.
-- `README.md`: Projektbeschreibung.
-- `CHANGELOG.md`: Versionsinformationen.
+1. Open the link above, or add `hjs1702/Smart-Tile-Designer` as a custom **Dashboard** repository in HACS / Marketplace.
+2. Install the dashboard plugin.
+3. Reload your browser, then open a dashboard and choose **Add card** > **Smart Tile Designer**.
+4. If you manage dashboard resources manually, add the JavaScript resource as instructed by HACS / Marketplace.
+
+The repository is not yet part of the default Marketplace catalog. Until accepted, users must add it as a custom repository.
+
+## Quick start
+
+1. Add the Smart Tile Designer card.
+2. Choose a background image (optional).
+3. Enter a tile name and select entities.
+4. Drag labels in the editing canvas or fine-tune their X/Y positions.
+5. Set tap actions and save the card.
+
+## Configuration and compatibility
+
+- New tiles default to the label **Name**.
+- Existing saved tile configurations keep their values.
+- Templates are stored in browser `localStorage`; they do not automatically sync across devices.
+- Browser-installed fonts and Home Assistant versions can affect rendering.
+- Full Home Assistant end-to-end validation has not been completed.
+
+## Screenshots
+
+Screenshots of the card picker and editor will be added after the public release is tested. No screenshots are included in this package.
+
+## Feedback
+
+Please use the [GitHub Issues page](https://github.com/hjs1702/Smart-Tile-Designer/issues) for bug reports and feature requests.
+
+## Deutsch
+
+Smart Tile Designer ist ein visueller Kacheleditor fuer Home Assistant. Er bietet Bildhintergruende, frei positionierbare Texte und Entitaeten, individuelle Schriftarten, Tippaktionen und lokale Designvorlagen. Installation ueber den obigen Link als benutzerdefiniertes Dashboard-Repository.

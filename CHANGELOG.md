@@ -2,11 +2,12 @@
 
 ## 1.0.0
 
-Erste zusammengefasste Veroeffentlichung des Smart Tile Designer.
+First consolidated public release.
 
-- Visueller Editor mit Drag & Drop und Magnetraster
-- Freitext, Hauptentitaet und zwei zusaetzliche Entitaeten
-- Individuelle Schriftarten und Gestaltung
-- Bildverwaltung, Navigation und Tippaktionen
-- Lokale Designvorlagen sowie Rueckgaengig/Wiederholen
-- Deutsche und englische Benutzeroberflaeche
+- Visual editor with drag and drop and optional snap grid
+- Free text, main entity and two additional entities
+- Fonts, backgrounds, colors and image sources
+- Navigation, actions and local design templates
+- German interface with English translation support
+
+Known limitation: full Home Assistant integration testing is still pending.
