@@ -1,4 +1,4 @@
-/* Smart Tile Designer 0.18.0 - visual editor prototype, no external dependencies */
+/* Smart Tile Designer 1.0.0-rc.1 - release candidate, no external dependencies */
 const ST_EN={
 'Allgemein':'General','Hintergrund':'Background','Aktionen':'Actions','Kachelgestaltung':'Tile appearance',
 'Bezeichnung':'Label','Hauptentität':'Main entity','Freitext':'Free text',
@@ -198,4 +198,4 @@ class SmartTileEditor extends HTMLElement{
 }
 if(!customElements.get('smart-tile-card'))customElements.define('smart-tile-card',SmartTileCard);
 if(!customElements.get('smart-tile-card-editor'))customElements.define('smart-tile-card-editor',SmartTileEditor);
-window.customCards=window.customCards||[];if(!window.customCards.some(x=>x.type==='smart-tile-card'))window.customCards.push({type:'smart-tile-card',name:'Smart Tile Designer 0.18.0 (Test)',description:'Visueller Kacheleditor',preview:true});
+window.customCards=window.customCards||[];if(!window.customCards.some(x=>x.type==='smart-tile-card'))window.customCards.push({type:'smart-tile-card',name:'Smart Tile Designer 1.0.0 RC1',description:'Visueller Kacheleditor',preview:true});
