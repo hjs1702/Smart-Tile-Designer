@@ -1,14 +1,10 @@
-# Smart Tile Designer v1.0.0
+# Smart Tile Designer v1.0.1
 
-First consolidated public release of the visual Home Assistant dashboard card.
+Fixes a background image issue identified during HACS catalog review.
 
-Highlights:
-- Drag-and-drop tile design with optional snap grid
-- Images, fonts, colors, free text and up to three entity displays
-- Navigation and tap actions
-- Local reusable design templates
-- German UI with English translations
+- Media-browser selections now persist their media ID, not an expiring signed URL.
+- Display URLs are resolved at runtime and refreshed on a timer and when the tab becomes active.
+- Home Assistant uploaded images (`/api/image/serve/...`) remain unchanged.
+- README now recommends Marketplace search first, custom repository as fallback.
 
-Install from the repository as a custom Dashboard plugin in HACS / Marketplace.
-
-Known limitations: templates are stored in the browser; English translations and cross-device testing are not yet complete.
+Existing cards with a saved `image_media_id` can use the new behavior. Cards with only an old signed URL and no media ID must select the media image again.

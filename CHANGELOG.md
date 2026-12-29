@@ -1,13 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- Fix Home Assistant media-browser backgrounds disappearing after signed URLs expire.
+- Store media IDs, resolve signed URLs only at runtime, refresh periodically and on tab activation.
+- Preserve stable uploaded image URLs.
+- Update README installation instructions for Marketplace search, with custom repository as fallback.
+
 ## 1.0.0
 
-First consolidated public release.
-
-- Visual editor with drag and drop and optional snap grid
-- Free text, main entity and two additional entities
-- Fonts, backgrounds, colors and image sources
-- Navigation, actions and local design templates
-- German interface with English translation support
-
-Known limitation: full Home Assistant integration testing is still pending.
+First public release.
