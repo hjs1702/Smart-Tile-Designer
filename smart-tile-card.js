@@ -1,4 +1,4 @@
-/* Smart Tile Designer 1.0.1 - media URL refresh, no external dependencies */
+/* Smart Tile Designer 1.0.2 - media URL refresh, no external dependencies */
 const ST_EN={
 'Allgemein':'General','Hintergrund':'Background','Aktionen':'Actions','Kachelgestaltung':'Tile appearance',
 'Bezeichnung':'Label','Hauptentität':'Main entity','Freitext':'Free text',
@@ -117,17 +117,18 @@ function stMediaStop(host){
 }
 async function stMediaResolve(host,force=false){
  const id=stMediaId(host._config);if(!id||!host._hass?.callWS)return;
- if(host._stMediaPending){host._stMediaQueued=true;return;}
+ if(host._stMediaPending){if(force)host._stMediaQueued=true;return;}
  if(!force&&host._stMediaId===id&&host._stMediaUrl&&Date.now()<(host._stMediaExpires||0))return;
+   if(!force&&host._stMediaRetryId===id&&Date.now()<(host._stMediaRetryAfter||0))return;
  const generation=host._stMediaGeneration||0;
  host._stMediaPending=true;
  try{
   const response=await host._hass.callWS({type:'media_source/resolve_media',media_content_id:id});
   const url=stSafeImageUrl(response?.url||'');if(!url)throw Error('No media URL');
   if((host._stMediaGeneration||0)!==generation||stMediaId(host._config)!==id)return;
-  host._stMediaId=id;host._stMediaUrl=url;host._stMediaExpires=Date.now()+ST_MEDIA_REFRESH_MS;
+  host._stMediaId=id;host._stMediaUrl=url;host._stMediaExpires=Date.now()+ST_MEDIA_REFRESH_MS;host._stMediaRetryAfter=0;host._stMediaRetryId='';
   const photo=host.shadowRoot?.querySelector('.st-photo');if(photo)photo.style.backgroundImage=`url(${JSON.stringify(url)})`;
- }catch(e){if((host._stMediaGeneration||0)===generation){host._stMediaExpires=0;}}
+ }catch(e){if((host._stMediaGeneration||0)===generation){host._stMediaExpires=0;host._stMediaRetryId=id;host._stMediaRetryAfter=Date.now()+ST_MEDIA_RETRY_MS;}}
  finally{
   host._stMediaPending=false;
   if(host._stMediaQueued){host._stMediaQueued=false;queueMicrotask(()=>stMediaResolve(host,true));}
@@ -137,10 +138,10 @@ async function stMediaResolve(host,force=false){
   }
  }
 }
-class SmartTileCard extends HTMLElement{constructor(){super();this.attachShadow({mode:'open'});}static getStubConfig(){return {...ST_DEFAULT,preview_grid:true};}static getConfigElement(){return document.createElement('smart-tile-card-editor');}setConfig(c){if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Ungültige Kachelkonfiguration');this._config=stConfig(c);this._stMediaGeneration=(this._stMediaGeneration||0)+1;this._stMediaId='';this._stMediaUrl='';clearTimeout(this._stMediaTimer);if(this._valueFrame){cancelAnimationFrame(this._valueFrame);this._valueFrame=0;}this.render();stMediaResolve(this,true);}set hass(h){this._hass=h;if(!this._config)return;stMediaResolve(this);if(!this.shadowRoot.querySelector('ha-card')){this.render();return;}if(this._valueFrame)return;this._valueFrame=requestAnimationFrame(()=>{this._valueFrame=0;if(this.isConnected)this.updateValues();});}disconnectedCallback(){stMediaStop(this);if(this._valueFrame){cancelAnimationFrame(this._valueFrame);this._valueFrame=0;}}updateValues(){const c=stConfig(this._config);const value=id=>{const state=this._hass?.states?.[id];return state&&!['unknown','unavailable',''].includes(state.state)?(this._hass?.formatEntityState?.(state)||state.state):'–';};const main=this.shadowRoot.querySelector('.st-badge');if(main&&main.textContent!==value(c.entity))main.textContent=value(c.entity);const extra=this.shadowRoot.querySelector('.st-extra-sensor');if(extra&&extra.textContent!==value(c.extra_entity))extra.textContent=value(c.extra_entity);const extra2=this.shadowRoot.querySelector('.st-extra-sensor-2');if(extra2&&extra2.textContent!==value(c.extra_entity_2))extra2.textContent=value(c.extra_entity_2);}connectedCallback(){stMediaSetup(this);this.render();stMediaResolve(this,true);}render(){if(this._config)stRender(this.shadowRoot,this._config,this._hass,false,this._stMediaId===stMediaId(this._config)?this._stMediaUrl:'');}getCardSize(){return 2;}getGridOptions(){return {columns:6,rows:2,min_columns:3,min_rows:1};}}
+class SmartTileCard extends HTMLElement{constructor(){super();this.attachShadow({mode:'open'});}static getStubConfig(){return {...ST_DEFAULT,preview_grid:true};}static getConfigElement(){return document.createElement('smart-tile-card-editor');}setConfig(c){if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Ungültige Kachelkonfiguration');this._config=stConfig(c);this._stMediaGeneration=(this._stMediaGeneration||0)+1;this._stMediaId='';this._stMediaUrl='';this._stMediaRetryAfter=0;this._stMediaRetryId='';clearTimeout(this._stMediaTimer);if(this._valueFrame){cancelAnimationFrame(this._valueFrame);this._valueFrame=0;}this.render();stMediaResolve(this,true);}set hass(h){this._hass=h;if(!this._config)return;stMediaResolve(this);if(!this.shadowRoot.querySelector('ha-card')){this.render();return;}if(this._valueFrame)return;this._valueFrame=requestAnimationFrame(()=>{this._valueFrame=0;if(this.isConnected)this.updateValues();});}disconnectedCallback(){stMediaStop(this);if(this._valueFrame){cancelAnimationFrame(this._valueFrame);this._valueFrame=0;}}updateValues(){const c=stConfig(this._config);const value=id=>{const state=this._hass?.states?.[id];return state&&!['unknown','unavailable',''].includes(state.state)?(this._hass?.formatEntityState?.(state)||state.state):'–';};const main=this.shadowRoot.querySelector('.st-badge');if(main&&main.textContent!==value(c.entity))main.textContent=value(c.entity);const extra=this.shadowRoot.querySelector('.st-extra-sensor');if(extra&&extra.textContent!==value(c.extra_entity))extra.textContent=value(c.extra_entity);const extra2=this.shadowRoot.querySelector('.st-extra-sensor-2');if(extra2&&extra2.textContent!==value(c.extra_entity_2))extra2.textContent=value(c.extra_entity_2);}connectedCallback(){stMediaSetup(this);this.render();stMediaResolve(this,true);}render(){if(this._config)stRender(this.shadowRoot,this._config,this._hass,false,this._stMediaId===stMediaId(this._config)?this._stMediaUrl:'');}getCardSize(){return 2;}getGridOptions(){return {columns:6,rows:2,min_columns:3,min_rows:1};}}
 class SmartTileEditor extends HTMLElement{
  constructor(){super();this.attachShadow({mode:'open'});this._config={...ST_DEFAULT};this._undo=[];this._redo=[];this._openSection='';this._openSections=new Set(['Allgemein']);this._rendered=false;}
- setConfig(c){const clean={...c};delete clean.preview_grid;const normalized=stConfig(clean);const same=JSON.stringify(normalized)===JSON.stringify(this._config);this._config=normalized;if(!same){this._stMediaGeneration=(this._stMediaGeneration||0)+1;this._stMediaId='';this._stMediaUrl='';clearTimeout(this._stMediaTimer);stMediaResolve(this,true);}if(!same&&this.isConnected){if(!this._rendered)this.draw();else if(this._busy()){this.refreshPreview();this._pendingExternalRedraw=true;this._scheduleExternalRedraw();}else this.redrawPreservingScroll();}}
+ setConfig(c){const clean={...c};delete clean.preview_grid;const normalized=stConfig(clean);const same=JSON.stringify(normalized)===JSON.stringify(this._config);this._config=normalized;if(!same){this._stMediaGeneration=(this._stMediaGeneration||0)+1;this._stMediaId='';this._stMediaUrl='';this._stMediaRetryAfter=0;this._stMediaRetryId='';clearTimeout(this._stMediaTimer);stMediaResolve(this,true);}if(!same&&this.isConnected){if(!this._rendered)this.draw();else if(this._busy()){this.refreshPreview();this._pendingExternalRedraw=true;this._scheduleExternalRedraw();}else this.redrawPreservingScroll();}}
  set hass(h){const oldLang=this._hass?.language;this._hass=h;stMediaResolve(this);if(!this._rendered||oldLang&&oldLang!==h?.language){this.draw();return;}for(const picker of this.shadowRoot.querySelectorAll('ha-selector'))picker.hass=h;this.refreshValues();}
  connectedCallback(){stMediaSetup(this);if(!this._rendered)this.draw();stMediaResolve(this,true);}disconnectedCallback(){stMediaStop(this);if(this._externalFocusHandler){this.shadowRoot.removeEventListener('focusout',this._externalFocusHandler);this._externalFocusHandler=null;}this._pendingExternalRedraw=false;}
  _scheduleExternalRedraw(){
@@ -157,7 +158,7 @@ class SmartTileEditor extends HTMLElement{
   this.shadowRoot.addEventListener('focusout',this._externalFocusHandler);
  }
  _busy(){const active=this.shadowRoot.activeElement;return !!(active&&(active.matches('input,select,ha-selector,ha-entity-picker')||active.closest('ha-selector')));}
- commit(patch){if(!patch||!Object.keys(patch).some(k=>this._config[k]!==patch[k]))return;this._undo.push(structuredClone(this._config));if(this._undo.length>40)this._undo.shift();this._redo=[];this._config=stConfig({...this._config,...patch});if(['image_media_id','image_source'].some(k=>k in patch)){this._stMediaGeneration=(this._stMediaGeneration||0)+1;this._stMediaId='';this._stMediaUrl='';clearTimeout(this._stMediaTimer);stMediaResolve(this,true);}const structural=['image_source','tile_action','temperature_action','extra_action','show_main','extra_entity','extra_entity_2','extra2_action','snap_enabled','template_id'];const rebuild=Object.keys(patch).some(k=>structural.includes(k));this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this._config},bubbles:true,composed:true}));if(rebuild)this.redrawPreservingScroll(Object.keys(patch));else this.refreshPreview();}
+ commit(patch){if(!patch||!Object.keys(patch).some(k=>this._config[k]!==patch[k]))return;this._undo.push(structuredClone(this._config));if(this._undo.length>40)this._undo.shift();this._redo=[];this._config=stConfig({...this._config,...patch});if(['image_media_id','image_source'].some(k=>k in patch)){this._stMediaGeneration=(this._stMediaGeneration||0)+1;this._stMediaId='';this._stMediaUrl='';this._stMediaRetryAfter=0;this._stMediaRetryId='';clearTimeout(this._stMediaTimer);stMediaResolve(this,true);}const structural=['image_source','tile_action','temperature_action','extra_action','show_main','extra_entity','extra_entity_2','extra2_action','snap_enabled','template_id'];const rebuild=Object.keys(patch).some(k=>structural.includes(k));this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this._config},bubbles:true,composed:true}));if(rebuild)this.redrawPreservingScroll(Object.keys(patch));else this.refreshPreview();}
  redrawPreservingScroll(changed=[]){
   const root=this.shadowRoot;
   const oldSections=new Map();
@@ -248,4 +249,4 @@ draw(){if(!this.isConnected)return;const root=this.shadowRoot;root.replaceChildr
 }
 if(!customElements.get('smart-tile-card'))customElements.define('smart-tile-card',SmartTileCard);
 if(!customElements.get('smart-tile-card-editor'))customElements.define('smart-tile-card-editor',SmartTileEditor);
-window.customCards=window.customCards||[];if(!window.customCards.some(x=>x.type==='smart-tile-card'))window.customCards.push({type:'smart-tile-card',name:'Smart Tile Designer 1.0.1',description:'Visueller Kacheleditor',preview:true});
+window.customCards=window.customCards||[];if(!window.customCards.some(x=>x.type==='smart-tile-card'))window.customCards.push({type:'smart-tile-card',name:'Smart Tile Designer 1.0.2',description:'Visueller Kacheleditor',preview:true});
