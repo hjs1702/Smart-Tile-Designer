@@ -24,3 +24,9 @@ For media-browser images, the card saves the permanent `image_media_id`, resolve
 ## Notes
 
 Templates are stored locally in the browser and do not synchronize across devices. Test updates on a copy of your dashboard before deploying broadly.
+
+## Screenshots
+
+### Visual Editor
+
+![Smart Tile Designer Visual Editor](smart-tile-editor.png)
