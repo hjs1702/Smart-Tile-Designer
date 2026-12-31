@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.0.3]
+
+### Added
+- Background image zoom (100–300%) with X/Y positioning
+- State-aware icons for the main entity and both additional entities
+- Three entity display modes: Value only, Icon + value, Icon only
+- Visibility toggles for all entities and free text
+- Option to remove selected entities
+- Toggleable center lines for the snap grid
+- Explanatory help text for the tile tap action
+
+### Changed
+- Reorganized visual editor menus
+- Improved German and English interface texts
+- Native Home Assistant card border rendering
+- Improved entity icon alignment
+- Optimized Home Assistant media URL caching
+
+### Fixed
+- Entity displays appearing without a selected entity
+- Entity selectors not refreshing after removing an entity
+- Unnecessary media URL refreshes after unrelated configuration changes
+
 ## [1.0.2] - Media Resolver Stability Fix
 
 ### Fixed
